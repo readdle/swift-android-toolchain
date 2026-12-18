@@ -392,6 +392,7 @@ for arch in $archs; do
             make clean || true
 
             ./Configure $openssl_arch \
+                -D__ANDROID_API__=$android_api \
                 no-shared \
                 no-engine \
                 zlib \
@@ -412,12 +413,13 @@ for arch in $archs; do
             -DCMAKE_TOOLCHAIN_FILE=$ndk_home/build/cmake/android.toolchain.cmake \
             -DCMAKE_BUILD_TYPE=$build_type \
             -DCMAKE_INSTALL_PREFIX=$sdk_root/usr \
-            -DCMAKE_EXTRA_LINK_FLAGS="-Wl,-z,max-page-size=16384" \
             -DOPENSSL_ROOT_DIR=$sdk_root/usr \
             -DOPENSSL_INCLUDE_DIR=$sdk_root/usr/include \
             -DOPENSSL_SSL_LIBRARY=$sdk_root/usr/lib/libssl.a \
             -DOPENSSL_CRYPTO_LIBRARY=$sdk_root/usr/lib/libcrypto.a \
-            -DCURLSSLOPT_NATIVE_CA=ON \
+            -DCURL_CA_BUNDLE=none \
+            -DCURL_CA_PATH=none \
+            -DCURL_ZLIB=ON \
             -DCURL_USE_OPENSSL=ON \
             -DCURL_USE_LIBSSH2=OFF \
             -DCURL_USE_LIBPSL=OFF \
