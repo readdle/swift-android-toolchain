@@ -420,6 +420,7 @@ for arch in $archs; do
             -DCURL_CA_BUNDLE=none \
             -DCURL_CA_PATH=none \
             -DCURL_ZLIB=ON \
+            -DCURL_ENABLE_NTLM=ON \
             -DCURL_USE_OPENSSL=ON \
             -DCURL_USE_LIBSSH2=OFF \
             -DCURL_USE_LIBPSL=OFF \
@@ -440,6 +441,12 @@ for arch in $archs; do
         quiet_pushd ${build_dir}/$arch/curl
             run cmake --install ${build_dir}/${arch}/curl
         quiet_popd
+
+        # curl 8.20 made NTLM opt-in and 8.24 removed it: fail loudly if it is gone
+        if ! grep -q '^supported_features=.*NTLM' $sdk_root/usr/lib/pkgconfig/libcurl.pc; then
+            echo "libcurl for $arch was built without NTLM support"
+            exit 1
+        fi
     groupend
 
     groupstart "Building Android SDK for ${compiler_target_host}"
