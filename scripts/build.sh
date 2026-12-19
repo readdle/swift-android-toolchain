@@ -392,6 +392,7 @@ for arch in $archs; do
             make clean || true
 
             ./Configure $openssl_arch \
+                -D__ANDROID_API__=$android_api \
                 no-shared \
                 no-engine \
                 zlib \
@@ -412,12 +413,14 @@ for arch in $archs; do
             -DCMAKE_TOOLCHAIN_FILE=$ndk_home/build/cmake/android.toolchain.cmake \
             -DCMAKE_BUILD_TYPE=$build_type \
             -DCMAKE_INSTALL_PREFIX=$sdk_root/usr \
-            -DCMAKE_EXTRA_LINK_FLAGS="-Wl,-z,max-page-size=16384" \
             -DOPENSSL_ROOT_DIR=$sdk_root/usr \
             -DOPENSSL_INCLUDE_DIR=$sdk_root/usr/include \
             -DOPENSSL_SSL_LIBRARY=$sdk_root/usr/lib/libssl.a \
             -DOPENSSL_CRYPTO_LIBRARY=$sdk_root/usr/lib/libcrypto.a \
-            -DCURLSSLOPT_NATIVE_CA=ON \
+            -DCURL_CA_BUNDLE=none \
+            -DCURL_CA_PATH=none \
+            -DCURL_ZLIB=ON \
+            -DCURL_ENABLE_NTLM=ON \
             -DCURL_USE_OPENSSL=ON \
             -DCURL_USE_LIBSSH2=OFF \
             -DCURL_USE_LIBPSL=OFF \
@@ -438,6 +441,12 @@ for arch in $archs; do
         quiet_pushd ${build_dir}/$arch/curl
             run cmake --install ${build_dir}/${arch}/curl
         quiet_popd
+
+        # curl 8.20 made NTLM opt-in and 8.24 removed it: fail loudly if it is gone
+        if ! grep -q '^supported_features=.*NTLM' $sdk_root/usr/lib/pkgconfig/libcurl.pc; then
+            echo "libcurl for $arch was built without NTLM support"
+            exit 1
+        fi
     groupend
 
     groupstart "Building Android SDK for ${compiler_target_host}"
